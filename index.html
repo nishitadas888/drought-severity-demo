@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Drought Severity Demo</title>
+    <style>
+      :root {
+        --bg: #f5f7fb;
+        --card: #ffffff;
+        --text: #1f2937;
+        --muted: #6b7280;
+        --accent: #2563eb;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: Arial, Helvetica, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+      }
+
+      .container {
+        max-width: 760px;
+        margin: 40px auto;
+        padding: 24px;
+      }
+
+      .card {
+        background: var(--card);
+        border-radius: 16px;
+        padding: 24px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+      }
+
+      h1 {
+        margin-top: 0;
+        font-size: 28px;
+      }
+
+      p {
+        color: var(--muted);
+        line-height: 1.6;
+      }
+
+      .controls {
+        display: grid;
+        gap: 16px;
+        margin-top: 20px;
+      }
+
+      .input-row {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+
+      input[type="range"] {
+        flex: 1;
+        min-width: 220px;
+      }
+
+      input[type="number"] {
+        width: 100px;
+        padding: 8px;
+        border-radius: 8px;
+        border: 1px solid #d1d5db;
+      }
+
+      button {
+        padding: 10px 14px;
+        border: none;
+        border-radius: 8px;
+        background: var(--accent);
+        color: white;
+        cursor: pointer;
+        font-weight: 600;
+      }
+
+      button.secondary {
+        background: #e5e7eb;
+        color: #111827;
+      }
+
+      .result {
+        margin-top: 20px;
+        padding: 16px;
+        border-radius: 12px;
+        border: 1px solid #e5e7eb;
+      }
+
+      .result strong {
+        display: block;
+        font-size: 20px;
+        margin-bottom: 6px;
+      }
+
+      .swatch {
+        width: 40px;
+        height: 20px;
+        border-radius: 999px;
+        margin-top: 10px;
+        border: 1px solid #cbd5e1;
+      }
+
+      .legend {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+        margin-top: 20px;
+      }
+
+      .legend-item {
+        padding: 8px;
+        border-radius: 8px;
+        font-size: 13px;
+        color: white;
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="card">
+        <h1>Drought Severity Mapping</h1>
+        <p>This basic demo uses the same VCI thresholds as the Earth Engine script to classify drought severity.</p>
+
+        <div class="controls">
+          <label for="vciInput">Vegetation Condition Index (VCI)</label>
+          <div class="input-row">
+            <input id="vciRange" type="range" min="0" max="100" step="1" value="55" />
+            <input id="vciNumber" type="number" min="0" max="100" step="1" value="55" />
+          </div>
+
+          <div class="input-row">
+            <button id="classifyBtn">Classify</button>
+            <button id="sampleBtn" class="secondary">Use sample value</button>
+          </div>
+        </div>
+
+        <div id="result" class="result">
+          <strong>Waiting for input</strong>
+          <div>Choose a VCI value to see the drought severity class.</div>
+        </div>
+
+        <div class="legend">
+          <div class="legend-item" style="background:#8B0000">Severe Drought</div>
+          <div class="legend-item" style="background:#FF4500">Moderate Drought</div>
+          <div class="legend-item" style="background:#FFD700; color:#111827">Mild Drought</div>
+          <div class="legend-item" style="background:#228B22">No Drought</div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const rangeInput = document.getElementById('vciRange');
+      const numberInput = document.getElementById('vciNumber');
+      const resultBox = document.getElementById('result');
+      const classifyBtn = document.getElementById('classifyBtn');
+      const sampleBtn = document.getElementById('sampleBtn');
+
+      function classifyVCI(vci) {
+        let className = 'No Drought';
+        let description = 'Vegetation is healthy and drought stress is low.';
+        let color = '#228B22';
+
+        if (vci <= 20) {
+          className = 'Severe Drought';
+          description = 'Vegetation is under strong stress and drought conditions are severe.';
+          color = '#8B0000';
+        } else if (vci <= 40) {
+          className = 'Moderate Drought';
+          description = 'Vegetation shows noticeable drought stress.';
+          color = '#FF4500';
+        } else if (vci <= 60) {
+          className = 'Mild Drought';
+          description = 'Drought stress is present but not extreme.';
+          color = '#FFD700';
+        }
+
+        return { className, description, color };
+      }
+
+      function updateResult() {
+        const vci = Number(numberInput.value);
+        const safeVci = Math.min(100, Math.max(0, vci));
+        numberInput.value = safeVci;
+        rangeInput.value = safeVci;
+
+        const result = classifyVCI(safeVci);
+        resultBox.innerHTML = `
+          <strong>${result.className}</strong>
+          <div>VCI: ${safeVci}</div>
+          <div>${result.description}</div>
+          <div class="swatch" style="background:${result.color}"></div>
+        `;
+      }
+
+      rangeInput.addEventListener('input', () => {
+        numberInput.value = rangeInput.value;
+        updateResult();
+      });
+
+      numberInput.addEventListener('input', () => {
+        rangeInput.value = numberInput.value;
+        updateResult();
+      });
+
+      classifyBtn.addEventListener('click', updateResult);
+      sampleBtn.addEventListener('click', () => {
+        numberInput.value = 35;
+        rangeInput.value = 35;
+        updateResult();
+      });
+
+      updateResult();
+    </script>
+  </body>
+</html>
